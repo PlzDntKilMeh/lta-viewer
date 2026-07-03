@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LTA viewer — cut-out animation inspector</title>
+<meta name="description" content="Play and export .lta cut-out animations (Family Guy: The Quest for Stuff / TinyCo engine) entirely in the browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <span class="lamp" aria-hidden="true"></span>
+    <h1>LTA viewer</h1>
+    <span class="tag">cut-out animation format, reversed from libfg.so · v1 + v4</span>
+  </div>
+  <div class="top-status" id="topStatus">no file loaded</div>
+</header>
+
+<main class="layout">
+
+  <!-- ──────────────── sidebar ──────────────── -->
+  <aside class="side">
+
+    <section class="panel" id="dropPanel">
+      <h2>Source</h2>
+      <div class="drop" id="drop" tabindex="0" role="button"
+           aria-label="Load animation and atlas files">
+        <p class="drop-big">Drop files here</p>
+        <p class="drop-small">a <b>.lta</b> animation + its atlas<br>
+           (<b>.png</b> or <b>.astc.ccz</b> — both files at once is fine)</p>
+        <button class="btn ghost" id="pickBtn" type="button">Choose files…</button>
+        <input id="fileInput" type="file" multiple
+               accept=".lta,.png,.webp,.ccz,.astc,image/png,image/webp" hidden>
+      </div>
+      <div class="slots">
+        <div class="slot"><span class="slot-k">animation</span><span class="slot-v" id="slotLta">—</span></div>
+        <div class="slot"><span class="slot-k">atlas</span><span class="slot-v" id="slotAtlas">—</span></div>
+      </div>
+      <p class="hint">Compressed <code>.astc.ccz</code> atlases are decoded in
+         software, right here in the page. Prefer the <code>@4x</code> variant —
+         it's the sharpest.</p>
+    </section>
+
+    <section class="panel" id="filePanel" hidden>
+      <h2>File</h2>
+      <dl class="facts" id="facts"></dl>
+    </section>
+
+    <section class="panel" id="exportPanel" hidden>
+      <h2>Export</h2>
+      <div class="field">
+        <label>size</label>
+        <span class="mono" id="exSizeInfo">—</span>
+      </div>
+      <div class="field">
+        <label for="exBg">background</label>
+        <select id="exBg">
+          <option value="transparent" selected>transparent</option>
+          <option value="dark">dark (#16181c)</option>
+          <option value="white">white</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="exQ">quality</label>
+        <input id="exQ" type="range" min="50" max="99" value="92">
+        <span class="mono" id="exQv">92</span>
+      </div>
+      <button class="btn primary" id="exportBtn" type="button">Export clip → animated WebP</button>
+      <button class="btn ghost" id="framePngBtn" type="button">Export this frame → PNG</button>
+      <div class="progress" id="exProgress" hidden>
+        <div class="progress-bar" id="exBar"></div>
+        <span class="progress-txt" id="exTxt"></span>
+      </div>
+      <p class="hint">Exports run at the animation’s real resolution — the canvas
+         is sized so the atlas renders one texel per pixel, cropped to the clip’s
+         content, and every frame is stored as its own sub-rectangle (a moving
+         clip’s canvas is mostly empty per frame). Held poses collapse into longer
+         frame durations, frames encode in parallel across CPU cores, and the file
+         loops forever at the fps set below. Frames are encoded with
+         <b>libwebp</b> (WASM, loaded from jsDelivr) whose lossy alpha follows the quality slider —
+         browser encoders store alpha losslessly regardless of quality, and on
+         clips with big soft glows it’s most of the file. If the WASM encoder
+         can’t load, exports fall back to the browser encoder.</p>
+    </section>
+
+    <section class="panel log-panel">
+      <h2>Log</h2>
+      <pre class="log" id="log"></pre>
+    </section>
+  </aside>
+
+  <!-- ──────────────── stage ──────────────── -->
+  <div class="main">
+
+    <section class="stage-wrap">
+      <div class="stage" id="stage">
+        <canvas id="stageCanvas" width="512" height="512"></canvas>
+        <div class="stage-empty" id="stageEmpty">
+          <p>Load an animation to start.</p>
+          <p class="hint">Every pixel you see is rasterized in JS from the .lta’s
+             vertex/index pool — premultiplied alpha, bilinear, 2× supersampled,
+             exactly like the engine.</p>
+        </div>
+      </div>
+      <div class="hud mono" id="hud" hidden></div>
+    </section>
+
+    <section class="transport" id="transport" hidden>
+      <button class="btn" id="playBtn" type="button" aria-keyshortcuts="Space">Pause</button>
+      <select id="clipSelect" aria-label="clip"></select>
+      <label class="t-field">fps
+        <input id="fps" type="range" min="1" max="48" value="24">
+        <span class="mono" id="fpsv">24</span>
+      </label>
+      <label class="t-field grow">frame
+        <input id="scrub" type="range" min="0" max="0" value="0">
+        <span class="mono" id="framev">–</span>
+      </label>
+    </section>
+
+    <section class="atlas-wrap" id="atlasWrap" hidden>
+      <div class="atlas-head">
+        <h2>Atlas</h2>
+        <span class="hint" id="atlasInfo"></span>
+      </div>
+      <div class="atlas-box"><canvas id="atlasCanvas"></canvas></div>
+      <p class="hint">Amber rectangles = the atlas tiles sampled by the current frame.
+         One texture, many cut-outs — that’s the whole format.</p>
+    </section>
+
+  </div>
+</main>
+
+<footer class="foot">
+  <span>keyboard: <kbd>space</kbd> play/pause · <kbd>←</kbd><kbd>→</kbd> step frames</span>
+  <span>.lta format notes &amp; parser: see the repo README</span>
+</footer>
+
+<script src="js/lta.js"></script>
+<script src="js/render-core.js"></script>
+<script src="js/webp-encoder.js"></script>
+<script src="js/astc-tables.js"></script>
+<script src="js/astc.js"></script>
+<script src="js/webpmux.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

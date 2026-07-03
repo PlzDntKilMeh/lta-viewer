@@ -1,0 +1,176 @@
+/* LTA viewer — alpha-light-table aesthetic.
+   Palette: deep blue-slate, amber lamp accent, cool data cyan. */
+:root{
+  --bg:#0f1317; --panel:#161b21; --panel2:#1b222b; --line:#28313c;
+  --text:#e6ecf1; --muted:#8b98a5;
+  --amber:#ffb454; --amber-dim:#8a6428;
+  --data:#7fd0dd; --ok:#7edc9a; --err:#ff8d8d;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --disp:"Space Grotesk",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{margin:0}
+body{
+  background:var(--bg); color:var(--text);
+  font:13px/1.55 var(--mono);
+  min-height:100vh; display:flex; flex-direction:column;
+}
+h1,h2{font-family:var(--disp); margin:0}
+code,kbd{font-family:var(--mono)}
+kbd{border:1px solid var(--line); border-radius:4px; padding:0 5px; font-size:11px; background:var(--panel2)}
+b{color:var(--text)}
+
+/* ── header ─────────────────────────────── */
+.top{
+  display:flex; align-items:baseline; justify-content:space-between; gap:16px;
+  padding:14px 22px; border-bottom:1px solid var(--line);
+}
+.brand{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap}
+.brand h1{font-size:19px; font-weight:600; letter-spacing:.02em}
+.lamp{
+  width:10px; height:10px; border-radius:2px; background:var(--amber);
+  box-shadow:0 0 12px 2px rgba(255,180,84,.45);
+  align-self:center; flex:none;
+}
+.tag{color:var(--muted); font-size:11.5px}
+.top-status{color:var(--muted); font-size:11.5px; white-space:nowrap}
+.top-status.ok{color:var(--ok)}
+
+/* ── layout ─────────────────────────────── */
+.layout{
+  display:grid; grid-template-columns:340px minmax(0,1fr);
+  gap:18px; padding:18px 22px; flex:1; width:100%;
+  max-width:1280px; margin:0 auto; align-items:start;
+}
+.side{display:flex; flex-direction:column; gap:14px; min-width:0}
+.main{display:flex; flex-direction:column; gap:14px; min-width:0}
+
+.panel{
+  background:var(--panel); border:1px solid var(--line); border-radius:10px;
+  padding:14px 16px;
+}
+.panel h2{
+  font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.14em;
+  color:var(--muted); margin-bottom:10px;
+}
+
+/* ── drop zone ──────────────────────────── */
+.drop{
+  border:1.5px dashed var(--line); border-radius:8px; padding:18px 14px;
+  text-align:center; cursor:pointer; transition:border-color .15s, background .15s;
+}
+.drop:hover,.drop:focus-visible,.drop.over{border-color:var(--amber); background:rgba(255,180,84,.05)}
+.drop-big{font-family:var(--disp); font-size:15px; font-weight:500; margin:0 0 4px}
+.drop-small{color:var(--muted); margin:0 0 12px; font-size:12px}
+.slots{display:flex; flex-direction:column; gap:4px; margin-top:10px}
+.slot{display:flex; gap:10px; font-size:12px}
+.slot-k{color:var(--muted); width:76px; flex:none; text-align:right}
+.slot-v{color:var(--data); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+
+.hint{color:var(--muted); font-size:11.5px; margin:6px 0 0}
+.hint code{color:var(--data)}
+
+/* ── file facts ─────────────────────────── */
+.facts{display:grid; grid-template-columns:auto 1fr; gap:3px 14px; margin:0; font-size:12px}
+.facts dt{color:var(--muted); text-align:right}
+.facts dd{margin:0; color:var(--data); overflow-wrap:anywhere}
+
+/* ── controls ───────────────────────────── */
+input[type=text],select{
+  background:var(--panel2); color:var(--text); border:1px solid var(--line);
+  border-radius:6px; padding:6px 8px; font:12px var(--mono);
+}
+input[type=text]:focus-visible,select:focus-visible,.btn:focus-visible,
+input[type=range]:focus-visible,.drop:focus-visible{
+  outline:2px solid var(--amber); outline-offset:1px;
+}
+.btn{
+  background:var(--panel2); color:var(--text); border:1px solid var(--line);
+  border-radius:6px; padding:7px 12px; font:12px var(--mono); cursor:pointer;
+  transition:border-color .15s;
+}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--amber); border-color:var(--amber); color:#20180a; font-weight:600}
+.btn.primary:hover{background:#ffc477}
+.btn.ghost{background:transparent}
+.btn:disabled{opacity:.45; cursor:default}
+.field{display:flex; align-items:center; gap:10px; margin-bottom:9px}
+.field label{color:var(--muted); width:86px; flex:none; font-size:12px}
+.field select{flex:1}
+.field input[type=range]{flex:1}
+#exportPanel .btn{width:100%; margin-top:6px}
+input[type=range]{accent-color:var(--amber); height:20px}
+
+/* ── progress ───────────────────────────── */
+.progress{position:relative; height:22px; margin-top:10px; background:var(--panel2);
+  border:1px solid var(--line); border-radius:6px; overflow:hidden}
+.progress-bar{position:absolute; inset:0 auto 0 0; width:0%; background:var(--amber-dim)}
+.progress-txt{position:relative; display:block; text-align:center; font-size:11px; line-height:22px}
+
+/* ── stage: the alpha light-table ───────── */
+.stage-wrap{display:flex; flex-direction:column; gap:0}
+.stage{
+  position:relative; border:1px solid var(--line); border-radius:10px 10px 0 0;
+  overflow:hidden; aspect-ratio:1; max-width:560px;
+  background:
+    repeating-conic-gradient(#1d242d 0% 25%, #151b22 0% 50%) 0 0 / 20px 20px;
+}
+.stage canvas{display:block; width:100%; height:100%}
+.stage-empty{
+  position:absolute; inset:0; display:flex; flex-direction:column; gap:8px;
+  align-items:center; justify-content:center; text-align:center; padding:32px;
+  background:rgba(15,19,23,.72);
+}
+.stage-empty p{margin:0; font-family:var(--disp); font-size:15px}
+.stage-empty .hint{font-family:var(--mono); max-width:400px}
+.hud{
+  max-width:560px; border:1px solid var(--line); border-top:0;
+  border-radius:0 0 10px 10px; background:var(--panel);
+  padding:6px 12px; font-size:11.5px; color:var(--data);
+  display:flex; gap:16px; flex-wrap:wrap;
+}
+.hud .k{color:var(--muted)}
+.mono{font-family:var(--mono)}
+
+/* ── transport ──────────────────────────── */
+.transport{
+  display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+  background:var(--panel); border:1px solid var(--line); border-radius:10px;
+  padding:10px 14px; max-width:560px;
+}
+.transport #playBtn{width:74px}
+.t-field{display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px}
+.t-field.grow{flex:1; min-width:180px}
+.t-field.grow input{flex:1}
+#framev{min-width:64px; text-align:right; color:var(--data)}
+#fpsv{min-width:20px; color:var(--data)}
+
+/* ── atlas inspector ────────────────────── */
+.atlas-wrap{background:var(--panel); border:1px solid var(--line); border-radius:10px;
+  padding:14px 16px; max-width:560px}
+.atlas-head{display:flex; align-items:baseline; gap:12px; margin-bottom:10px}
+.atlas-head h2{font-size:11px; font-weight:600; text-transform:uppercase;
+  letter-spacing:.14em; color:var(--muted)}
+.atlas-box{
+  background:repeating-conic-gradient(#1d242d 0% 25%, #151b22 0% 50%) 0 0 / 14px 14px;
+  border:1px solid var(--line); border-radius:8px; overflow:hidden; line-height:0;
+}
+.atlas-box canvas{width:100%; height:auto; image-rendering:pixelated}
+
+/* ── log / footer ───────────────────────── */
+.log-panel{max-height:180px; overflow:auto}
+.log{margin:0; font-size:11px; white-space:pre-wrap; color:var(--muted)}
+.log .ok{color:var(--ok)} .log .err{color:var(--err)}
+.foot{
+  display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap;
+  padding:12px 22px; border-top:1px solid var(--line);
+  color:var(--muted); font-size:11.5px;
+}
+
+/* ── responsive ─────────────────────────── */
+@media (max-width:920px){
+  .layout{grid-template-columns:1fr}
+  .side{order:2}
+  .main{order:1}
+}
